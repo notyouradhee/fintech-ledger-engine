@@ -12,7 +12,7 @@ This roadmap delivers a production-grade B2B treasury, escrow, and digital walle
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Architecture, Folder Structure & Docker Infrastructure** - Containerized FastAPI, PostgreSQL 16, and Redis 7 runtime with strict environment validation and `/health` probes
+- [x] **Phase 1: Architecture, Folder Structure & Docker Infrastructure** - Containerized FastAPI, PostgreSQL 16, and Redis 7 runtime with strict environment validation and `/health` probes *(pending live Docker smoke test)*
 - [ ] **Phase 2: Multi-Tenant IAM, RBAC & Session Revocation** - Workspace-scoped organizations, Argon2id/PyJWT auth, Redis `jti` blocklist, SHA-256 API keys, 4-role RBAC, and immutable audit logs
 - [ ] **Phase 3: Append-Only Double-Entry Ledger & ACID Transfer Engine** - Multi-currency `BIGINT` ledger models, immutable `DEBIT`/`CREDIT` entries, deterministic `wallet_id` ASC row locking, and omnibus `/deposits` & `/payouts`
 - [ ] **Phase 4: Idempotency Middleware & Sliding-Window Redis Rate Limiter** - Mandatory `Idempotency-Key` enforcement (Redis lock + PostgreSQL replay) and Redis Lua sliding-window rate limiting
@@ -31,7 +31,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. SQLAlchemy 2.0 `asyncpg` engine and session factory operate with `READ COMMITTED` default isolation alongside an initialized async Redis 7 client.
   4. Running `docker compose up --build` starts FastAPI (running as a non-root container user), PostgreSQL 16, and Redis 7 (`noeviction` policy), and `GET /health` returns HTTP `200 OK` confirming live database and Redis connectivity.
   5. Baseline async Pytest suite verifies configuration validation rules, database engine isolation settings, and `/health` probe behavior for healthy and degraded dependency states.
-**Plans**: TBD
+**Plans**: 1/1 implemented (pending live `docker compose up --build` smoke test on a host with Docker)
 
 ### Phase 2: Multi-Tenant IAM, RBAC & Session Revocation
 **Goal**: Organizations and users can authenticate via JWTs or workspace API keys with strict tenant isolation, four-role RBAC enforcement, immediate token revocation, and immutable audit logging.
@@ -94,7 +94,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Architecture, Folder Structure & Docker Infrastructure | 0/TBD | Not started | - |
+| 1. Architecture, Folder Structure & Docker Infrastructure | 1/1 | Implemented (Docker smoke test pending) | 2026-12-23 |
 | 2. Multi-Tenant IAM, RBAC & Session Revocation | 0/TBD | Not started | - |
 | 3. Append-Only Double-Entry Ledger & ACID Transfer Engine | 0/TBD | Not started | - |
 | 4. Idempotency Middleware & Sliding-Window Redis Rate Limiter | 0/TBD | Not started | - |

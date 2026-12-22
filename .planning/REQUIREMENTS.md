@@ -9,12 +9,12 @@ Requirements for initial release. Each maps to the locked 6-phase roadmap.
 
 ### Infrastructure & Core Setup
 
-- [ ] **INFRA-01**: Project initializes with clean modular layout (`app/api`, `app/core`, `app/models`, `app/schemas`, `app/services`, `tests/`) and `requirements.txt` for Python 3.11+
-- [ ] **INFRA-02**: `app/core/config.py` validates environment settings via `pydantic-settings` (PostgreSQL 16 DSN, Redis 7 URL, JWT secrets, rate-limit parameters)
-- [ ] **INFRA-03**: `app/core/database.py` configures SQLAlchemy 2.0 `asyncpg` engine, session factory (`READ COMMITTED` default), and Redis 7 async client
-- [ ] **INFRA-04**: `Dockerfile` (running as non-root user) and `docker-compose.yml` orchestrate FastAPI, PostgreSQL 16, and Redis 7 (`noeviction` policy)
-- [ ] **INFRA-05**: `app/main.py` exposes `/health` liveness/readiness probe verifying active PostgreSQL and Redis connectivity
-- [ ] **INFRA-06**: Baseline async Pytest suite validates environment configuration constraints and `/health` probe behavior
+- [x] **INFRA-01**: Project initializes with clean modular layout (`app/api`, `app/core`, `app/models`, `app/schemas`, `app/services`, `tests/`) and `requirements.txt` for Python 3.11+
+- [x] **INFRA-02**: `app/core/config.py` validates environment settings via `pydantic-settings` (PostgreSQL 16 DSN, Redis 7 URL, JWT secrets, rate-limit parameters)
+- [x] **INFRA-03**: `app/core/database.py` configures SQLAlchemy 2.0 `asyncpg` engine, session factory (`READ COMMITTED` default), and Redis 7 async client
+- [ ] **INFRA-04**: `Dockerfile` (running as non-root user) and `docker-compose.yml` orchestrate FastAPI, PostgreSQL 16, and Redis 7 (`noeviction` policy) *(files implemented and statically validated; pending live `docker compose up --build` smoke test on a Docker-enabled host)*
+- [x] **INFRA-05**: `app/main.py` exposes `/health` liveness/readiness probe verifying active PostgreSQL and Redis connectivity
+- [x] **INFRA-06**: Baseline async Pytest suite validates environment configuration constraints and `/health` probe behavior
 
 ### Multi-Tenant IAM, RBAC & Session Revocation
 
@@ -77,12 +77,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| INFRA-01 | Phase 1 | Pending |
-| INFRA-02 | Phase 1 | Pending |
-| INFRA-03 | Phase 1 | Pending |
-| INFRA-04 | Phase 1 | Pending |
-| INFRA-05 | Phase 1 | Pending |
-| INFRA-06 | Phase 1 | Pending |
+| INFRA-01 | Phase 1 | Complete |
+| INFRA-02 | Phase 1 | Complete |
+| INFRA-03 | Phase 1 | Complete |
+| INFRA-04 | Phase 1 | Pending live Docker smoke test |
+| INFRA-05 | Phase 1 | Complete |
+| INFRA-06 | Phase 1 | Complete |
 | IAM-01 | Phase 2 | Pending |
 | IAM-02 | Phase 2 | Pending |
 | IAM-03 | Phase 2 | Pending |
