@@ -46,7 +46,6 @@ def test_short_jwt_secret_is_rejected() -> None:
 async def test_db_engine_defaults_to_read_committed(test_settings: Settings) -> None:
     engine = create_db_engine(test_settings)
     try:
-        options = engine.sync_engine.get_execution_options()
-        assert options.get("isolation_level") == "READ COMMITTED"
+        assert engine.sync_engine.dialect._on_connect_isolation_level == "READ COMMITTED"
     finally:
         await engine.dispose()
