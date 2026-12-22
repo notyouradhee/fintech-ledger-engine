@@ -14,28 +14,29 @@ Requirements for initial release. Each maps to the locked 6-phase roadmap.
 - [ ] **INFRA-03**: `app/core/database.py` configures SQLAlchemy 2.0 `asyncpg` engine, session factory (`READ COMMITTED` default), and Redis 7 async client
 - [ ] **INFRA-04**: `Dockerfile` (running as non-root user) and `docker-compose.yml` orchestrate FastAPI, PostgreSQL 16, and Redis 7 (`noeviction` policy)
 - [ ] **INFRA-05**: `app/main.py` exposes `/health` liveness/readiness probe verifying active PostgreSQL and Redis connectivity
+- [ ] **INFRA-06**: Baseline async Pytest suite validates environment configuration constraints and `/health` probe behavior
 
 ### Multi-Tenant IAM, RBAC & Session Revocation
 
 - [ ] **IAM-01**: Alembic migrations initialize and manage `Organization`, `User`, `Membership`, and `AuditLog` schemas
 - [ ] **IAM-02**: User authentication hashes passwords using `Argon2id` (`argon2-cffi`) and issues `PyJWT` access and refresh tokens with unique `jti` claims
 - [ ] **IAM-03**: Token refresh endpoint rotates refresh tokens and revokes used/logged-out token `jti`s in a Redis 7 `noeviction` blocklist
-- [ ] **IAM-04**: Organizations can provision and authenticate via SHA-256 hashed API keys scoped to their workspace
+- [ ] **IAM-04**: Organizations can provision, revoke, and authenticate via SHA-256 hashed API keys carrying an explicit RBAC `role`, `key_prefix`, `expires_at`, and `revoked_at` scoped to their workspace
 - [ ] **IAM-05**: FastAPI dependencies strictly scope all queries by `organization_id` and enforce four RBAC roles (`OWNER`, `FINANCE_ADMIN`, `AUDITOR` read-only, `SUPPORT`)
-- [ ] **IAM-06**: Sensitive IAM and administrative mutations append immutable records to `audit_logs`
+- [ ] **IAM-06**: Sensitive IAM and administrative mutations append immutable records to `audit_logs`, enforced at the database level by a PostgreSQL `BEFORE UPDATE OR DELETE` trigger
 
 ### Append-Only Double-Entry Ledger & ACID Transfer Engine
 
-- [ ] **LEDGER-01**: `Wallet`, `Transaction`, and `LedgerEntry` models store monetary amounts in `BIGINT` minor units scoped by ISO 4217 `currency` (`NPR`, `INR`, `KRW`, `USD`, etc.)
-- [ ] **LEDGER-02**: `ledger_entries` enforces SQL `CHECK (amount > 0)` and append-only immutability (no `UPDATE` or `DELETE` on ledger rows)
+- [ ] **LEDGER-01**: `Wallet`, `Transaction`, and `LedgerEntry` models store monetary amounts in `BIGINT` minor units scoped by ISO 4217 `currency` (`NPR`, `INR`, `KRW`, `USD`, etc.), with `wallet_type` (`USER`, `ESCROW`, `SYSTEM_OMNIBUS`) and `CHECK (wallet_type = 'SYSTEM_OMNIBUS' OR cached_balance >= 0)`
+- [ ] **LEDGER-02**: `ledger_entries` enforces SQL `CHECK (amount > 0)` and database-level append-only immutability via a PostgreSQL `BEFORE UPDATE OR DELETE` trigger
 - [ ] **LEDGER-03**: Every transfer writes matched `DEBIT` and `CREDIT` rows summing to `0` and updates `wallets.cached_balance` atomically in the same ACID transaction
 - [ ] **LEDGER-04**: Transfer engine acquires deterministic row-level locks (`SELECT ... FOR UPDATE` ordered by `wallet_id` ASC) under `READ COMMITTED` isolation to guarantee deadlock freedom
-- [ ] **LEDGER-05**: `/deposits` and `/payouts` endpoints book balanced double-entry rows against per-currency system omnibus contra accounts and support escrow hold/release states
+- [ ] **LEDGER-05**: `/deposits` and `/payouts` endpoints book balanced double-entry rows against per-currency `SYSTEM_OMNIBUS` contra accounts, and escrow hold/release/refund workflows move funds through dedicated `ESCROW` wallets
 
 ### Idempotency Middleware & Sliding-Window Rate Limiter
 
 - [ ] **IDEM-01**: Mutation endpoints (`/transfers`, `/deposits`, `/payouts`) require an `Idempotency-Key` header and reject missing keys with HTTP `400`/`422`
-- [ ] **IDEM-02**: Idempotency service acquires an atomic Redis `SET NX EX` lock for in-flight keys (returning `409 Conflict` on concurrent duplicates) and persists completed status/response payloads in PostgreSQL `idempotency_records` for deterministic replay
+- [ ] **IDEM-02**: Idempotency service acquires an atomic Redis `SET NX EX` lock for in-flight keys (returning `409 Conflict` on concurrent duplicates), stores a SHA-256 `request_hash` to reject payload mismatches (`409`/`422`), and commits `idempotency_records` in the same PostgreSQL ACID transaction as the ledger entries for exact deterministic replay
 - [ ] **RATE-01**: Redis 7 Lua-script sliding-window rate limiter enforces per-tenant/IP/user request quotas and returns HTTP `429 Too Many Requests` with `Retry-After` headers
 
 ### Automated Reconciliation & Concurrency Stress Tests
@@ -81,6 +82,7 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INFRA-03 | Phase 1 | Pending |
 | INFRA-04 | Phase 1 | Pending |
 | INFRA-05 | Phase 1 | Pending |
+| INFRA-06 | Phase 1 | Pending |
 | IAM-01 | Phase 2 | Pending |
 | IAM-02 | Phase 2 | Pending |
 | IAM-03 | Phase 2 | Pending |
@@ -103,10 +105,10 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DOCS-02 | Phase 6 | Pending |
 
 **Coverage:**
-- v1 requirements: 25 total
-- Mapped to phases: 25
+- v1 requirements: 26 total
+- Mapped to phases: 26
 - Unmapped: 0 ✓
 
 ---
 *Requirements defined: 2026-10-28*
-*Last updated: 2026-10-28 after initial definition*
+*Last updated: 2026-12-23 after architecture refinement*

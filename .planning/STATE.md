@@ -21,9 +21,9 @@ See: .planning/PROJECT.md (updated 2026-10-28)
 ## Current Position
 
 Phase: 1 of 6 (Architecture, Folder Structure & Docker Infrastructure)
-Plan: 0 of TBD in current phase
-Status: Ready to plan
-Last activity: 2026-10-28 — Initialized project and created 6-phase roadmap
+Plan: 1 of 1 in current phase
+Status: In progress
+Last activity: 2026-12-23 — Refined architectural invariants and started Phase 1 implementation
 
 Progress: [░░░░░░░░░░] 0%
 
@@ -57,6 +57,12 @@ Recent decisions affecting current work:
 - [Init]: Book external `/deposits` and `/payouts` against per-currency system omnibus contra accounts to preserve global `SUM(debits) == SUM(credits)`
 - [Init]: Enforce deterministic `SELECT ... FOR UPDATE` ordered by `wallet_id` ASC under `READ COMMITTED` isolation
 - [Init]: Dual-layer idempotency using Redis `SET NX EX` in-flight locks + PostgreSQL `idempotency_records` persistence
+- [Refinement]: Add `wallet_type` (`USER`, `ESCROW`, `SYSTEM_OMNIBUS`) with `CHECK (wallet_type = 'SYSTEM_OMNIBUS' OR cached_balance >= 0)` so omnibus accounts can hold negative net balances
+- [Refinement]: Model escrow holds/releases/refunds as pure double-entry transfers through dedicated `ESCROW` wallets
+- [Refinement]: Enforce append-only immutability on `ledger_entries` and `audit_logs` via PostgreSQL `BEFORE UPDATE OR DELETE` triggers
+- [Refinement]: Attach explicit RBAC `role`, `key_prefix`, `expires_at`, and `revoked_at` to API keys
+- [Refinement]: Store SHA-256 `request_hash` on `idempotency_records` and commit records in the same ACID transaction as ledger entries
+- [Refinement]: Ship focused async Pytest coverage in every phase (1–4), keeping Phase 5 for reconciliation and 50-way concurrency stress tests
 
 ### Pending Todos
 
@@ -76,6 +82,6 @@ Items acknowledged and deferred at milestone close, most recent first:
 
 ## Session Continuity
 
-Last session: 2026-10-28 20:42
-Stopped at: Roadmap and state initialized; ready to plan Phase 1
+Last session: 2026-12-23
+Stopped at: Refined planning specs; building Phase 1
 Resume file: None

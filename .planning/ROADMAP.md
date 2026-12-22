@@ -24,12 +24,13 @@ Decimal phases appear between their surrounding integers in numeric order.
 ### Phase 1: Architecture, Folder Structure & Docker Infrastructure
 **Goal**: Developers and operators can boot a complete, containerized async FastAPI + PostgreSQL 16 + Redis 7 stack with validated settings and verified health probes.
 **Depends on**: Nothing (first phase)
-**Requirements**: INFRA-01, INFRA-02, INFRA-03, INFRA-04, INFRA-05
+**Requirements**: INFRA-01, INFRA-02, INFRA-03, INFRA-04, INFRA-05, INFRA-06
 **Success Criteria** (what must be TRUE):
   1. Repository exposes the modular package hierarchy (`app/api`, `app/core`, `app/models`, `app/schemas`, `app/services`, `tests/`) with pinned Python 3.11+ dependencies in `requirements.txt`.
   2. Application startup validates all required environment variables (PostgreSQL 16 DSN, Redis 7 URL, JWT secrets, rate-limit settings) via `pydantic-settings` and fails fast on invalid configuration.
   3. SQLAlchemy 2.0 `asyncpg` engine and session factory operate with `READ COMMITTED` default isolation alongside an initialized async Redis 7 client.
   4. Running `docker compose up --build` starts FastAPI (running as a non-root container user), PostgreSQL 16, and Redis 7 (`noeviction` policy), and `GET /health` returns HTTP `200 OK` confirming live database and Redis connectivity.
+  5. Baseline async Pytest suite verifies configuration validation rules, database engine isolation settings, and `/health` probe behavior for healthy and degraded dependency states.
 **Plans**: TBD
 
 ### Phase 2: Multi-Tenant IAM, RBAC & Session Revocation
@@ -39,9 +40,9 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Success Criteria** (what must be TRUE):
   1. Alembic migrations cleanly upgrade the database to create `organizations`, `users`, `memberships`, and `audit_logs` tables with proper foreign keys and indexes.
   2. Users can register and authenticate with `Argon2id` password hashing to receive `PyJWT` access and refresh tokens carrying unique `jti` claims, and rotating or logging out a token immediately blocks its `jti` in Redis (`noeviction`).
-  3. Organizations can create and authenticate with SHA-256 hashed API keys that resolve strictly to their workspace context.
+  3. Organizations can create, revoke, and authenticate with SHA-256 hashed API keys carrying an explicit RBAC `role`, `key_prefix`, `expires_at`, and `revoked_at` scoped strictly to their workspace context.
   4. Every tenant-scoped request enforces `organization_id` isolation and role permissions (`OWNER`, `FINANCE_ADMIN`, `AUDITOR` read-only, `SUPPORT`), rejecting unauthorized or cross-tenant access with HTTP `403`/`404`.
-  5. Sensitive IAM and administrative actions (role changes, API key creation/revocation, auth mutations) write append-only records to `audit_logs`.
+  5. Sensitive IAM and administrative actions (role changes, API key creation/revocation, auth mutations) write append-only records to `audit_logs`, protected by a PostgreSQL `BEFORE UPDATE OR DELETE` immutability trigger.
 **Plans**: TBD
 
 ### Phase 3: Append-Only Double-Entry Ledger & ACID Transfer Engine
@@ -49,11 +50,11 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Depends on**: Phase 2
 **Requirements**: LEDGER-01, LEDGER-02, LEDGER-03, LEDGER-04, LEDGER-05
 **Success Criteria** (what must be TRUE):
-  1. Wallets, transactions, and ledger entries store all monetary amounts as `BIGINT` minor units scoped by ISO 4217 `currency` (`NPR`, `INR`, `KRW`, `USD`, etc.) with zero floating-point columns.
-  2. `ledger_entries` enforces `CHECK (amount > 0)` at the database level and prevents `UPDATE` or `DELETE` mutations on historical ledger rows.
+  1. Wallets, transactions, and ledger entries store all monetary amounts as `BIGINT` minor units scoped by ISO 4217 `currency` (`NPR`, `INR`, `KRW`, `USD`, etc.) with `wallet_type` (`USER`, `ESCROW`, `SYSTEM_OMNIBUS`), `CHECK (wallet_type = 'SYSTEM_OMNIBUS' OR cached_balance >= 0)`, and zero floating-point columns.
+  2. `ledger_entries` enforces `CHECK (amount > 0)` at the database level and prevents `UPDATE` or `DELETE` mutations via a PostgreSQL `BEFORE UPDATE OR DELETE` trigger.
   3. Executing a transfer atomically inserts balanced `DEBIT` and `CREDIT` ledger entries summing to zero and updates `wallets.cached_balance` within a single `READ COMMITTED` database transaction.
-  4. Concurrent transfers between overlapping wallet pairs acquire `SELECT ... FOR UPDATE` locks ordered deterministically by `wallet_id` ASC, preventing AB-BA deadlocks and negative balances.
-  5. `/deposits` and `/payouts` endpoints book balanced double-entry rows against per-currency system omnibus contra accounts and support escrow hold/release lifecycle states.
+  4. Concurrent transfers between overlapping wallet pairs acquire `SELECT ... FOR UPDATE` locks ordered deterministically by `wallet_id` ASC, preventing AB-BA deadlocks and negative balances on non-omnibus wallets.
+  5. `/deposits` and `/payouts` endpoints book balanced double-entry rows against per-currency `SYSTEM_OMNIBUS` contra accounts, and escrow hold/release/refund operations move funds through dedicated `ESCROW` wallets.
 **Plans**: TBD
 
 ### Phase 4: Idempotency Middleware & Sliding-Window Redis Rate Limiter
@@ -62,7 +63,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Requirements**: IDEM-01, IDEM-02, RATE-01
 **Success Criteria** (what must be TRUE):
   1. Requests to `/transfers`, `/deposits`, and `/payouts` without an `Idempotency-Key` header are rejected immediately with HTTP `400`/`422`.
-  2. In-flight requests acquire an atomic Redis `SET NX EX` lock per tenant and idempotency key (returning HTTP `409 Conflict` to concurrent duplicates), while completed requests persist status codes and payloads in PostgreSQL `idempotency_records` for exact deterministic replay.
+  2. In-flight requests acquire an atomic Redis `SET NX EX` lock per tenant and idempotency key (returning HTTP `409 Conflict` to concurrent duplicates), validate a SHA-256 `request_hash` to reject mismatched payload reuse (`409`/`422`), and commit `idempotency_records` in the same PostgreSQL ACID transaction as the ledger entries for exact deterministic replay.
   3. High-frequency callers exceeding configured request quotas are throttled by the Redis 7 Lua-script sliding-window rate limiter with HTTP `429 Too Many Requests` and accurate `Retry-After` headers.
 **Plans**: TBD
 

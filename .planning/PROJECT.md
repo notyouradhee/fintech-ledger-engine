@@ -36,6 +36,12 @@ Mathematically provable financial integrity under high concurrency: every moneta
 
 - Designed as a high-assurance B2B treasury and escrow ledger capable of operating across international markets (e.g., Nepal `NPR`, India `INR`, Korea `KRW`, `USD`) by storing amounts in integer minor units (`BIGINT`) scoped by ISO 4217 currency code per wallet.
 - External `/deposits` and `/payouts` maintain the global zero-sum invariant (`SUM(debits) == SUM(credits)`) by booking balanced double-entry rows against per-currency system omnibus/settlement contra accounts.
+- Wallets carry a `wallet_type` (`USER`, `ESCROW`, `SYSTEM_OMNIBUS`) with `CHECK (wallet_type = 'SYSTEM_OMNIBUS' OR cached_balance >= 0)` so omnibus contra accounts can legally carry negative net balances while customer and escrow wallets never overdraft.
+- Escrow holds are pure double-entry movements into dedicated `ESCROW` wallets (`source -> escrow` on hold; `escrow -> destination` on release; `escrow -> source` on refund), keeping zero mutable-only hold columns.
+- `ledger_entries` and `audit_logs` enforce append-only immutability at the PostgreSQL level via `BEFORE UPDATE OR DELETE` triggers that raise an exception on mutation attempts.
+- API keys carry an explicit RBAC `role`, `key_prefix`, `expires_at`, and `revoked_at` so programmatic access follows the same tenant and role boundaries as user sessions.
+- Idempotency stores a SHA-256 `request_hash` to reject payload mismatches (`409`/`422`) and commits `idempotency_records` inside the same PostgreSQL ACID transaction as the ledger mutation to eliminate crash-induced double-spends.
+- Every phase (1–4) ships focused async Pytest coverage for its deliverables, reserving Phase 5 for the reconciliation worker and 50-way concurrency/idempotency race stress tests.
 - `SUPPORT` role can view wallets/transactions and initiate support/refund workflows without permission to execute payouts or mutate IAM.
 
 ## Constraints
@@ -57,6 +63,12 @@ Mathematically provable financial integrity under high concurrency: every moneta
 | System omnibus contra accounts for deposits/payouts | Ensures every external deposit and payout is a balanced double-entry transaction so `SUM(debits) == SUM(credits)` holds globally | — Pending |
 | Deterministic `wallet_id` ASC locking under `READ COMMITTED` | Prevents AB-BA deadlocks when concurrent transfers lock overlapping wallet pairs | — Pending |
 | Dual-layer Idempotency (Redis `SET NX EX` + Postgres table) | Blocks in-flight race conditions via Redis while persisting deterministic response payloads in Postgres | — Pending |
+| `wallet_type`-scoped non-negative balance check | Allows `SYSTEM_OMNIBUS` contra accounts to carry negative net balances on deposits while blocking overdrafts on `USER` and `ESCROW` wallets | — Pending |
+| Dedicated `ESCROW` wallets for holds/releases | Keeps escrow purely double-entry with no mutable-only `held_balance` column | — Pending |
+| PostgreSQL `BEFORE UPDATE OR DELETE` triggers | Enforces append-only immutability on `ledger_entries` and `audit_logs` at the database engine level | — Pending |
+| Scoped API key RBAC & lifecycle fields | Attaches `role`, `key_prefix`, `expires_at`, and `revoked_at` so keys cannot bypass RBAC or stay valid indefinitely | — Pending |
+| Idempotency `request_hash` & same-transaction commit | Rejects reused keys with mismatched payloads and prevents double-spends if a crash occurs right after ledger commit | — Pending |
+| Per-phase async Pytest coverage | Catches regressions in Phases 1–4 instead of deferring all testing to Phase 5 | — Pending |
 
 ## Evolution
 
@@ -76,4 +88,4 @@ This document evolves at phase transitions and milestone boundaries.
 4. Update Context with current state
 
 ---
-*Last updated: 2026-10-28 after initialization*
+*Last updated: 2026-12-23 after architecture refinement*
