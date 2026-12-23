@@ -1,15 +1,19 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 
+from app.api.routes.auth import router as auth_router
 from app.api.routes.health import router as health_router
+from app.api.routes.organizations import router as organizations_router
 from app.core.config import Settings, get_settings
 from app.core.database import (
     create_db_engine,
     create_redis_client,
     create_session_factory,
 )
+from app.core.exceptions import AppError
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -33,10 +37,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title=settings.app_name if settings else "FinTech Ledger Engine",
-        version="0.1.0",
+        version="0.2.0",
         lifespan=lifespan,
     )
+
+    @app.exception_handler(AppError)
+    async def handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
+        return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
     app.include_router(health_router)
+    app.include_router(auth_router)
+    app.include_router(organizations_router)
     return app
 
 
