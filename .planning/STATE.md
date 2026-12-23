@@ -3,10 +3,10 @@ gsd_state_version: '1.0'
 status: planning
 progress:
   total_phases: 6
-  completed_phases: 1
-  total_plans: 1
-  completed_plans: 1
-  percent: 17
+  completed_phases: 2
+  total_plans: 2
+  completed_plans: 2
+  percent: 33
 ---
 
 # Project State
@@ -16,16 +16,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-28)
 
 **Core value:** Mathematically provable financial integrity under high concurrency: every monetary movement is recorded as balanced, immutable double-entry ledger rows (`SUM(debits) == SUM(credits)`) inside deadlock-free ACID transactions with strict idempotency and tenant isolation.
-**Current focus:** Phase 2 — Multi-Tenant IAM, RBAC & Session Revocation
+**Current focus:** Phase 3 — Append-Only Double-Entry Ledger & ACID Transfer Engine
 
 ## Current Position
 
-Phase: 1 of 6 (Architecture, Folder Structure & Docker Infrastructure) — implemented; ready for Phase 2
-Plan: 1 of 1 complete in Phase 1
-Status: Phase 1 implemented (live Docker smoke test pending host without Docker CLI)
-Last activity: 2026-12-23 — Completed Phase 1 scaffold, config/DB/Redis setup, `/health` probe, Docker files, and baseline Pytest suite (9 passed)
+Phase: 2 of 6 (Multi-Tenant IAM, RBAC & Session Revocation) — implemented; ready for Phase 3
+Plan: 1 of 1 complete in Phase 2
+Status: Phase 2 implemented (verified via pytest 15/15 and offline Alembic Postgres DDL)
+Last activity: 2026-12-23 — Completed Phase 2 IAM models, Alembic migration + audit trigger, Argon2id/PyJWT/Redis jti revocation, SHA-256 API keys, 4-role RBAC, and test suite
 
-Progress: [██░░░░░░░░] 17%
+Progress: [███░░░░░░░] 33%
 
 ## Performance Metrics
 
@@ -83,5 +83,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-23
-Stopped at: Phase 1 implemented and verified with pytest (9/9 passing); ready for Phase 2 or live Docker smoke test
+Stopped at: Phase 2 implemented and verified (15/15 pytest passing, Alembic offline Postgres DDL verified); ready for Phase 3
 Resume file: None

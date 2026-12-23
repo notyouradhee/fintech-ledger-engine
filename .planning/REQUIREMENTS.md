@@ -18,12 +18,12 @@ Requirements for initial release. Each maps to the locked 6-phase roadmap.
 
 ### Multi-Tenant IAM, RBAC & Session Revocation
 
-- [ ] **IAM-01**: Alembic migrations initialize and manage `Organization`, `User`, `Membership`, and `AuditLog` schemas
-- [ ] **IAM-02**: User authentication hashes passwords using `Argon2id` (`argon2-cffi`) and issues `PyJWT` access and refresh tokens with unique `jti` claims
-- [ ] **IAM-03**: Token refresh endpoint rotates refresh tokens and revokes used/logged-out token `jti`s in a Redis 7 `noeviction` blocklist
-- [ ] **IAM-04**: Organizations can provision, revoke, and authenticate via SHA-256 hashed API keys carrying an explicit RBAC `role`, `key_prefix`, `expires_at`, and `revoked_at` scoped to their workspace
-- [ ] **IAM-05**: FastAPI dependencies strictly scope all queries by `organization_id` and enforce four RBAC roles (`OWNER`, `FINANCE_ADMIN`, `AUDITOR` read-only, `SUPPORT`)
-- [ ] **IAM-06**: Sensitive IAM and administrative mutations append immutable records to `audit_logs`, enforced at the database level by a PostgreSQL `BEFORE UPDATE OR DELETE` trigger
+- [x] **IAM-01**: Alembic migrations initialize and manage `Organization`, `User`, `Membership`, and `AuditLog` schemas *(offline Postgres DDL verified; pending live Postgres run)*
+- [x] **IAM-02**: User authentication hashes passwords using `Argon2id` (`argon2-cffi`) and issues `PyJWT` access and refresh tokens with unique `jti` claims
+- [x] **IAM-03**: Token refresh endpoint rotates refresh tokens and revokes used/logged-out token `jti`s in a Redis 7 `noeviction` blocklist
+- [x] **IAM-04**: Organizations can provision, revoke, and authenticate via SHA-256 hashed API keys carrying an explicit RBAC `role`, `key_prefix`, `expires_at`, and `revoked_at` scoped to their workspace
+- [x] **IAM-05**: FastAPI dependencies strictly scope all queries by `organization_id` and enforce four RBAC roles (`OWNER`, `FINANCE_ADMIN`, `AUDITOR` read-only, `SUPPORT`)
+- [x] **IAM-06**: Sensitive IAM and administrative mutations append immutable records to `audit_logs`, enforced at the database level by a PostgreSQL `BEFORE UPDATE OR DELETE` trigger *(trigger DDL verified offline; pending live Postgres run)*
 
 ### Append-Only Double-Entry Ledger & ACID Transfer Engine
 
@@ -83,12 +83,12 @@ Which phases cover which requirements. Updated during roadmap creation.
 | INFRA-04 | Phase 1 | Pending live Docker smoke test |
 | INFRA-05 | Phase 1 | Complete |
 | INFRA-06 | Phase 1 | Complete |
-| IAM-01 | Phase 2 | Pending |
-| IAM-02 | Phase 2 | Pending |
-| IAM-03 | Phase 2 | Pending |
-| IAM-04 | Phase 2 | Pending |
-| IAM-05 | Phase 2 | Pending |
-| IAM-06 | Phase 2 | Pending |
+| IAM-01 | Phase 2 | Complete (DDL verified offline) |
+| IAM-02 | Phase 2 | Complete |
+| IAM-03 | Phase 2 | Complete |
+| IAM-04 | Phase 2 | Complete |
+| IAM-05 | Phase 2 | Complete |
+| IAM-06 | Phase 2 | Complete (trigger DDL verified offline) |
 | LEDGER-01 | Phase 3 | Pending |
 | LEDGER-02 | Phase 3 | Pending |
 | LEDGER-03 | Phase 3 | Pending |

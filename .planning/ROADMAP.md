@@ -13,7 +13,7 @@ This roadmap delivers a production-grade B2B treasury, escrow, and digital walle
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Architecture, Folder Structure & Docker Infrastructure** - Containerized FastAPI, PostgreSQL 16, and Redis 7 runtime with strict environment validation and `/health` probes *(pending live Docker smoke test)*
-- [ ] **Phase 2: Multi-Tenant IAM, RBAC & Session Revocation** - Workspace-scoped organizations, Argon2id/PyJWT auth, Redis `jti` blocklist, SHA-256 API keys, 4-role RBAC, and immutable audit logs
+- [x] **Phase 2: Multi-Tenant IAM, RBAC & Session Revocation** - Workspace-scoped organizations, Argon2id/PyJWT auth, Redis `jti` blocklist, SHA-256 API keys, 4-role RBAC, and immutable audit logs *(live Postgres trigger check pending Docker/Postgres)*
 - [ ] **Phase 3: Append-Only Double-Entry Ledger & ACID Transfer Engine** - Multi-currency `BIGINT` ledger models, immutable `DEBIT`/`CREDIT` entries, deterministic `wallet_id` ASC row locking, and omnibus `/deposits` & `/payouts`
 - [ ] **Phase 4: Idempotency Middleware & Sliding-Window Redis Rate Limiter** - Mandatory `Idempotency-Key` enforcement (Redis lock + PostgreSQL replay) and Redis Lua sliding-window rate limiting
 - [ ] **Phase 5: Automated Reconciliation Worker & Concurrency Stress Tests** - Zero-sum ledger reconciliation service (`SUM(debits) == SUM(credits)`) and 50-way async Pytest concurrency & idempotency race suites
@@ -43,7 +43,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Organizations can create, revoke, and authenticate with SHA-256 hashed API keys carrying an explicit RBAC `role`, `key_prefix`, `expires_at`, and `revoked_at` scoped strictly to their workspace context.
   4. Every tenant-scoped request enforces `organization_id` isolation and role permissions (`OWNER`, `FINANCE_ADMIN`, `AUDITOR` read-only, `SUPPORT`), rejecting unauthorized or cross-tenant access with HTTP `403`/`404`.
   5. Sensitive IAM and administrative actions (role changes, API key creation/revocation, auth mutations) write append-only records to `audit_logs`, protected by a PostgreSQL `BEFORE UPDATE OR DELETE` immutability trigger.
-**Plans**: TBD
+**Plans**: 1/1 implemented (verified via pytest + offline Postgres DDL; live trigger smoke test pending Docker/Postgres)
 
 ### Phase 3: Append-Only Double-Entry Ledger & ACID Transfer Engine
 **Goal**: Tenants can execute multi-currency wallet transfers, deposits, and payouts backed by an immutable double-entry ledger, atomic cached balance updates, and deadlock-free row locking.
@@ -95,7 +95,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Architecture, Folder Structure & Docker Infrastructure | 1/1 | Implemented (Docker smoke test pending) | 2026-12-23 |
-| 2. Multi-Tenant IAM, RBAC & Session Revocation | 0/TBD | Not started | - |
+| 2. Multi-Tenant IAM, RBAC & Session Revocation | 1/1 | Implemented (live DB check pending) | 2026-12-23 |
 | 3. Append-Only Double-Entry Ledger & ACID Transfer Engine | 0/TBD | Not started | - |
 | 4. Idempotency Middleware & Sliding-Window Redis Rate Limiter | 0/TBD | Not started | - |
 | 5. Automated Reconciliation Worker & Concurrency Stress Tests | 0/TBD | Not started | - |
