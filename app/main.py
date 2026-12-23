@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 
 from app.api.routes.auth import router as auth_router
 from app.api.routes.health import router as health_router
+from app.api.routes.ledger import router as ledger_router
 from app.api.routes.organizations import router as organizations_router
 from app.core.config import Settings, get_settings
 from app.core.database import (
@@ -37,7 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title=settings.app_name if settings else "FinTech Ledger Engine",
-        version="0.2.0",
+        version="0.3.0",
         lifespan=lifespan,
     )
 
@@ -48,6 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(auth_router)
     app.include_router(organizations_router)
+    app.include_router(ledger_router)
     return app
 
 
