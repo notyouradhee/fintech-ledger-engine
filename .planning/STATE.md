@@ -3,10 +3,10 @@ gsd_state_version: '1.0'
 status: planning
 progress:
   total_phases: 6
-  completed_phases: 2
-  total_plans: 2
-  completed_plans: 2
-  percent: 33
+  completed_phases: 3
+  total_plans: 3
+  completed_plans: 3
+  percent: 50
 ---
 
 # Project State
@@ -16,16 +16,16 @@ progress:
 See: .planning/PROJECT.md (updated 2026-10-28)
 
 **Core value:** Mathematically provable financial integrity under high concurrency: every monetary movement is recorded as balanced, immutable double-entry ledger rows (`SUM(debits) == SUM(credits)`) inside deadlock-free ACID transactions with strict idempotency and tenant isolation.
-**Current focus:** Phase 3 — Append-Only Double-Entry Ledger & ACID Transfer Engine
+**Current focus:** Phase 4 — Idempotency Middleware & Sliding-Window Redis Rate Limiter
 
 ## Current Position
 
-Phase: 2 of 6 (Multi-Tenant IAM, RBAC & Session Revocation) — implemented; ready for Phase 3
-Plan: 1 of 1 complete in Phase 2
-Status: Phase 2 implemented (verified via pytest 15/15 and offline Alembic Postgres DDL)
-Last activity: 2026-12-23 — Completed Phase 2 IAM models, Alembic migration + audit trigger, Argon2id/PyJWT/Redis jti revocation, SHA-256 API keys, 4-role RBAC, and test suite
+Phase: 3 of 6 (Append-Only Double-Entry Ledger & ACID Transfer Engine) — implemented; ready for Phase 4
+Plan: 1 of 1 complete in Phase 3
+Status: Phase 3 implemented (verified via pytest 18/18 and offline Alembic Postgres DDL)
+Last activity: 2026-12-23 — Completed Phase 3 ledger models, migration 0002 + immutability trigger, deterministic locking transfer/omnibus/escrow service, routes, and tests
 
-Progress: [███░░░░░░░] 33%
+Progress: [█████░░░░░] 50%
 
 ## Performance Metrics
 
@@ -83,5 +83,5 @@ Items acknowledged and deferred at milestone close, most recent first:
 ## Session Continuity
 
 Last session: 2026-12-23
-Stopped at: Phase 2 implemented and verified (15/15 pytest passing, Alembic offline Postgres DDL verified); ready for Phase 3
+Stopped at: Phase 3 implemented and verified (18/18 pytest passing, Alembic 0002 offline Postgres DDL verified); ready for Phase 4
 Resume file: None

@@ -14,7 +14,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Architecture, Folder Structure & Docker Infrastructure** - Containerized FastAPI, PostgreSQL 16, and Redis 7 runtime with strict environment validation and `/health` probes *(pending live Docker smoke test)*
 - [x] **Phase 2: Multi-Tenant IAM, RBAC & Session Revocation** - Workspace-scoped organizations, Argon2id/PyJWT auth, Redis `jti` blocklist, SHA-256 API keys, 4-role RBAC, and immutable audit logs *(live Postgres trigger check pending Docker/Postgres)*
-- [ ] **Phase 3: Append-Only Double-Entry Ledger & ACID Transfer Engine** - Multi-currency `BIGINT` ledger models, immutable `DEBIT`/`CREDIT` entries, deterministic `wallet_id` ASC row locking, and omnibus `/deposits` & `/payouts`
+- [x] **Phase 3: Append-Only Double-Entry Ledger & ACID Transfer Engine** - Multi-currency `BIGINT` ledger models, immutable `DEBIT`/`CREDIT` entries, deterministic `wallet_id` ASC row locking, and omnibus `/deposits` & `/payouts` *(live Postgres trigger/lock run pending Docker/Postgres)*
 - [ ] **Phase 4: Idempotency Middleware & Sliding-Window Redis Rate Limiter** - Mandatory `Idempotency-Key` enforcement (Redis lock + PostgreSQL replay) and Redis Lua sliding-window rate limiting
 - [ ] **Phase 5: Automated Reconciliation Worker & Concurrency Stress Tests** - Zero-sum ledger reconciliation service (`SUM(debits) == SUM(credits)`) and 50-way async Pytest concurrency & idempotency race suites
 - [ ] **Phase 6: Swagger Documentation Polish, Locust Benchmark & Architecture README** - Enriched OpenAPI schemas, Locust high-throughput load testing suite, and comprehensive architecture README
@@ -55,7 +55,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   3. Executing a transfer atomically inserts balanced `DEBIT` and `CREDIT` ledger entries summing to zero and updates `wallets.cached_balance` within a single `READ COMMITTED` database transaction.
   4. Concurrent transfers between overlapping wallet pairs acquire `SELECT ... FOR UPDATE` locks ordered deterministically by `wallet_id` ASC, preventing AB-BA deadlocks and negative balances on non-omnibus wallets.
   5. `/deposits` and `/payouts` endpoints book balanced double-entry rows against per-currency `SYSTEM_OMNIBUS` contra accounts, and escrow hold/release/refund operations move funds through dedicated `ESCROW` wallets.
-**Plans**: TBD
+**Plans**: 1/1 implemented (verified via pytest + offline Postgres DDL; live trigger/lock check pending Docker/Postgres)
 
 ### Phase 4: Idempotency Middleware & Sliding-Window Redis Rate Limiter
 **Goal**: Financial mutation endpoints are protected against duplicate execution via atomic Redis-plus-PostgreSQL idempotency and guarded against traffic abuse via sliding-window rate limiting.
@@ -96,7 +96,7 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 |-------|----------------|--------|-----------|
 | 1. Architecture, Folder Structure & Docker Infrastructure | 1/1 | Implemented (Docker smoke test pending) | 2026-12-23 |
 | 2. Multi-Tenant IAM, RBAC & Session Revocation | 1/1 | Implemented (live DB check pending) | 2026-12-23 |
-| 3. Append-Only Double-Entry Ledger & ACID Transfer Engine | 0/TBD | Not started | - |
+| 3. Append-Only Double-Entry Ledger & ACID Transfer Engine | 1/1 | Implemented (live DB check pending) | 2026-12-23 |
 | 4. Idempotency Middleware & Sliding-Window Redis Rate Limiter | 0/TBD | Not started | - |
 | 5. Automated Reconciliation Worker & Concurrency Stress Tests | 0/TBD | Not started | - |
 | 6. Swagger Documentation Polish, Locust Benchmark & Architecture README | 0/TBD | Not started | - |

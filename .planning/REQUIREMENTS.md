@@ -27,11 +27,11 @@ Requirements for initial release. Each maps to the locked 6-phase roadmap.
 
 ### Append-Only Double-Entry Ledger & ACID Transfer Engine
 
-- [ ] **LEDGER-01**: `Wallet`, `Transaction`, and `LedgerEntry` models store monetary amounts in `BIGINT` minor units scoped by ISO 4217 `currency` (`NPR`, `INR`, `KRW`, `USD`, etc.), with `wallet_type` (`USER`, `ESCROW`, `SYSTEM_OMNIBUS`) and `CHECK (wallet_type = 'SYSTEM_OMNIBUS' OR cached_balance >= 0)`
-- [ ] **LEDGER-02**: `ledger_entries` enforces SQL `CHECK (amount > 0)` and database-level append-only immutability via a PostgreSQL `BEFORE UPDATE OR DELETE` trigger
-- [ ] **LEDGER-03**: Every transfer writes matched `DEBIT` and `CREDIT` rows summing to `0` and updates `wallets.cached_balance` atomically in the same ACID transaction
-- [ ] **LEDGER-04**: Transfer engine acquires deterministic row-level locks (`SELECT ... FOR UPDATE` ordered by `wallet_id` ASC) under `READ COMMITTED` isolation to guarantee deadlock freedom
-- [ ] **LEDGER-05**: `/deposits` and `/payouts` endpoints book balanced double-entry rows against per-currency `SYSTEM_OMNIBUS` contra accounts, and escrow hold/release/refund workflows move funds through dedicated `ESCROW` wallets
+- [x] **LEDGER-01**: `Wallet`, `Transaction`, and `LedgerEntry` models store monetary amounts in `BIGINT` minor units scoped by ISO 4217 `currency` (`NPR`, `INR`, `KRW`, `USD`, etc.), with `wallet_type` (`USER`, `ESCROW`, `SYSTEM_OMNIBUS`) and `CHECK (wallet_type = 'SYSTEM_OMNIBUS' OR cached_balance >= 0)` *(DDL verified offline; pending live Postgres run)*
+- [x] **LEDGER-02**: `ledger_entries` enforces SQL `CHECK (amount > 0)` and database-level append-only immutability via a PostgreSQL `BEFORE UPDATE OR DELETE` trigger *(trigger DDL verified offline; pending live Postgres run)*
+- [x] **LEDGER-03**: Every transfer writes matched `DEBIT` and `CREDIT` rows summing to `0` and updates `wallets.cached_balance` atomically in the same ACID transaction
+- [x] **LEDGER-04**: Transfer engine acquires deterministic row-level locks (`SELECT ... FOR UPDATE` ordered by `wallet_id` ASC) under `READ COMMITTED` isolation to guarantee deadlock freedom *(compiled Postgres SQL verified; live contention test in Phase 5)*
+- [x] **LEDGER-05**: `/deposits` and `/payouts` endpoints book balanced double-entry rows against per-currency `SYSTEM_OMNIBUS` contra accounts, and escrow hold/release/refund workflows move funds through dedicated `ESCROW` wallets
 
 ### Idempotency Middleware & Sliding-Window Rate Limiter
 
@@ -89,11 +89,11 @@ Which phases cover which requirements. Updated during roadmap creation.
 | IAM-04 | Phase 2 | Complete |
 | IAM-05 | Phase 2 | Complete |
 | IAM-06 | Phase 2 | Complete (trigger DDL verified offline) |
-| LEDGER-01 | Phase 3 | Pending |
-| LEDGER-02 | Phase 3 | Pending |
-| LEDGER-03 | Phase 3 | Pending |
-| LEDGER-04 | Phase 3 | Pending |
-| LEDGER-05 | Phase 3 | Pending |
+| LEDGER-01 | Phase 3 | Complete (DDL verified offline) |
+| LEDGER-02 | Phase 3 | Complete (trigger DDL verified offline) |
+| LEDGER-03 | Phase 3 | Complete |
+| LEDGER-04 | Phase 3 | Complete (SQL verified; live stress in Phase 5) |
+| LEDGER-05 | Phase 3 | Complete |
 | IDEM-01 | Phase 4 | Pending |
 | IDEM-02 | Phase 4 | Pending |
 | RATE-01 | Phase 4 | Pending |
