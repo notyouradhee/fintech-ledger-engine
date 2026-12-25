@@ -33,11 +33,18 @@ async def _register_and_login(
     return login.json()["access_token"], org_id
 
 
-def _headers(token: str, org_id: str) -> dict[str, str]:
-    return {
+def _headers(token: str, org_id: str, idem_key: str | None = None) -> dict[str, str]:
+    headers = {
         "Authorization": f"Bearer {token}",
         "X-Organization-Id": org_id,
     }
+    if idem_key is not None:
+        headers["Idempotency-Key"] = idem_key
+    return headers
+
+
+def _idem(base_headers: dict[str, str]) -> dict[str, str]:
+    return {**base_headers, "Idempotency-Key": str(uuid.uuid4())}
 
 
 def test_lock_query_uses_deterministic_asc_order_and_for_update() -> None:
@@ -100,7 +107,7 @@ async def test_multi_currency_wallets_deposits_transfers_and_payouts(
 
     bad_amount = await client.post(
         "/api/v1/deposits",
-        headers=hdrs,
+        headers=_idem(hdrs),
         json={"destination_wallet_id": npr_a["id"], "amount": 0},
     )
     assert bad_amount.status_code == 422
@@ -108,7 +115,7 @@ async def test_multi_currency_wallets_deposits_transfers_and_payouts(
     # Deposit 100_000 minor units (NPR 1,000.00) into NPR A.
     deposit = await client.post(
         "/api/v1/deposits",
-        headers=hdrs,
+        headers=_idem(hdrs),
         json={"destination_wallet_id": npr_a["id"], "amount": 100_000, "reference": "DEP-1"},
     )
     assert deposit.status_code == 201, deposit.text
@@ -131,7 +138,7 @@ async def test_multi_currency_wallets_deposits_transfers_and_payouts(
     # Reject direct transfer out of SYSTEM_OMNIBUS.
     omnibus_xfer = await client.post(
         "/api/v1/transfers",
-        headers=hdrs,
+        headers=_idem(hdrs),
         json={
             "source_wallet_id": omnibus_npr["id"],
             "destination_wallet_id": npr_a["id"],
@@ -143,7 +150,7 @@ async def test_multi_currency_wallets_deposits_transfers_and_payouts(
     # Transfer 35_000 from NPR A to NPR B.
     xfer = await client.post(
         "/api/v1/transfers",
-        headers=hdrs,
+        headers=_idem(hdrs),
         json={
             "source_wallet_id": npr_a["id"],
             "destination_wallet_id": npr_b["id"],
@@ -163,7 +170,7 @@ async def test_multi_currency_wallets_deposits_transfers_and_payouts(
     assert (
         await client.post(
             "/api/v1/transfers",
-            headers=hdrs,
+            headers=_idem(hdrs),
             json={
                 "source_wallet_id": npr_a["id"],
                 "destination_wallet_id": npr_b["id"],
@@ -174,7 +181,7 @@ async def test_multi_currency_wallets_deposits_transfers_and_payouts(
     assert (
         await client.post(
             "/api/v1/transfers",
-            headers=hdrs,
+            headers=_idem(hdrs),
             json={
                 "source_wallet_id": npr_a["id"],
                 "destination_wallet_id": usd_a["id"],
@@ -185,7 +192,7 @@ async def test_multi_currency_wallets_deposits_transfers_and_payouts(
     assert (
         await client.post(
             "/api/v1/transfers",
-            headers=hdrs,
+            headers=_idem(hdrs),
             json={
                 "source_wallet_id": npr_a["id"],
                 "destination_wallet_id": npr_a["id"],
@@ -197,14 +204,14 @@ async def test_multi_currency_wallets_deposits_transfers_and_payouts(
     # Payout 15_000 from NPR B back to omnibus.
     payout = await client.post(
         "/api/v1/payouts",
-        headers=hdrs,
+        headers=_idem(hdrs),
         json={"source_wallet_id": npr_b["id"], "amount": 15_000, "reference": "PAY-1"},
     )
     assert payout.status_code == 201, payout.text
     assert (
         await client.post(
             "/api/v1/payouts",
-            headers=hdrs,
+            headers=_idem(hdrs),
             json={"source_wallet_id": npr_b["id"], "amount": 50_000},
         )
     ).status_code == 400
@@ -270,7 +277,7 @@ async def test_escrow_hold_release_refund_rbac_and_tenant_isolation(
 
     await client.post(
         "/api/v1/deposits",
-        headers=h1,
+        headers=_idem(h1),
         json={"destination_wallet_id": buyer["id"], "amount": 50_000},
     )
 
@@ -279,7 +286,7 @@ async def test_escrow_hold_release_refund_rbac_and_tenant_isolation(
     assert (
         await client.post(
             "/api/v1/transfers",
-            headers=h1,
+            headers=_idem(h1),
             json={
                 "source_wallet_id": buyer["id"],
                 "destination_wallet_id": org2_wallet["id"],
@@ -292,14 +299,14 @@ async def test_escrow_hold_release_refund_rbac_and_tenant_isolation(
     assert (
         await client.post(
             "/api/v1/payouts",
-            headers=h_support,
+            headers=_idem(h_support),
             json={"source_wallet_id": buyer["id"], "amount": 100},
         )
     ).status_code == 403
     assert (
         await client.post(
             "/api/v1/payouts",
-            headers=h_auditor,
+            headers=_idem(h_auditor),
             json={"source_wallet_id": buyer["id"], "amount": 100},
         )
     ).status_code == 403

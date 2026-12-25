@@ -35,9 +35,9 @@ Requirements for initial release. Each maps to the locked 6-phase roadmap.
 
 ### Idempotency Middleware & Sliding-Window Rate Limiter
 
-- [ ] **IDEM-01**: Mutation endpoints (`/transfers`, `/deposits`, `/payouts`) require an `Idempotency-Key` header and reject missing keys with HTTP `400`/`422`
-- [ ] **IDEM-02**: Idempotency service acquires an atomic Redis `SET NX EX` lock for in-flight keys (returning `409 Conflict` on concurrent duplicates), stores a SHA-256 `request_hash` to reject payload mismatches (`409`/`422`), and commits `idempotency_records` in the same PostgreSQL ACID transaction as the ledger entries for exact deterministic replay
-- [ ] **RATE-01**: Redis 7 Lua-script sliding-window rate limiter enforces per-tenant/IP/user request quotas and returns HTTP `429 Too Many Requests` with `Retry-After` headers
+- [x] **IDEM-01**: Mutation endpoints (`/transfers`, `/deposits`, `/payouts`) require an `Idempotency-Key` header and reject missing keys with HTTP `400`/`422`
+- [x] **IDEM-02**: Idempotency service acquires an atomic Redis `SET NX EX` lock for in-flight keys (returning `409 Conflict` on concurrent duplicates), stores a SHA-256 `request_hash` to reject payload mismatches (`409`/`422`), and commits `idempotency_records` in the same PostgreSQL ACID transaction as the ledger entries for exact deterministic replay *(DDL verified offline; live Postgres/Redis concurrency race in Phase 5)*
+- [x] **RATE-01**: Redis 7 Lua-script sliding-window rate limiter enforces per-tenant/IP/user request quotas and returns HTTP `429 Too Many Requests` with `Retry-After` headers *(verified via simulated Lua eval; live Redis run pending Docker/Redis)*
 
 ### Automated Reconciliation & Concurrency Stress Tests
 
@@ -94,9 +94,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | LEDGER-03 | Phase 3 | Complete |
 | LEDGER-04 | Phase 3 | Complete (SQL verified; live stress in Phase 5) |
 | LEDGER-05 | Phase 3 | Complete |
-| IDEM-01 | Phase 4 | Pending |
-| IDEM-02 | Phase 4 | Pending |
-| RATE-01 | Phase 4 | Pending |
+| IDEM-01 | Phase 4 | Complete |
+| IDEM-02 | Phase 4 | Complete (DDL verified offline) |
+| RATE-01 | Phase 4 | Complete (live Redis check pending) |
 | RECON-01 | Phase 5 | Pending |
 | TEST-01 | Phase 5 | Pending |
 | TEST-02 | Phase 5 | Pending |

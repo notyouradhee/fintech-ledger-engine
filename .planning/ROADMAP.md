@@ -15,7 +15,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 1: Architecture, Folder Structure & Docker Infrastructure** - Containerized FastAPI, PostgreSQL 16, and Redis 7 runtime with strict environment validation and `/health` probes *(pending live Docker smoke test)*
 - [x] **Phase 2: Multi-Tenant IAM, RBAC & Session Revocation** - Workspace-scoped organizations, Argon2id/PyJWT auth, Redis `jti` blocklist, SHA-256 API keys, 4-role RBAC, and immutable audit logs *(live Postgres trigger check pending Docker/Postgres)*
 - [x] **Phase 3: Append-Only Double-Entry Ledger & ACID Transfer Engine** - Multi-currency `BIGINT` ledger models, immutable `DEBIT`/`CREDIT` entries, deterministic `wallet_id` ASC row locking, and omnibus `/deposits` & `/payouts` *(live Postgres trigger/lock run pending Docker/Postgres)*
-- [ ] **Phase 4: Idempotency Middleware & Sliding-Window Redis Rate Limiter** - Mandatory `Idempotency-Key` enforcement (Redis lock + PostgreSQL replay) and Redis Lua sliding-window rate limiting
+- [x] **Phase 4: Idempotency Middleware & Sliding-Window Redis Rate Limiter** - Mandatory `Idempotency-Key` enforcement (Redis lock + PostgreSQL replay) and Redis Lua sliding-window rate limiting *(live Postgres/Redis smoke test pending Docker/host)*
 - [ ] **Phase 5: Automated Reconciliation Worker & Concurrency Stress Tests** - Zero-sum ledger reconciliation service (`SUM(debits) == SUM(credits)`) and 50-way async Pytest concurrency & idempotency race suites
 - [ ] **Phase 6: Swagger Documentation Polish, Locust Benchmark & Architecture README** - Enriched OpenAPI schemas, Locust high-throughput load testing suite, and comprehensive architecture README
 
@@ -65,7 +65,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. Requests to `/transfers`, `/deposits`, and `/payouts` without an `Idempotency-Key` header are rejected immediately with HTTP `400`/`422`.
   2. In-flight requests acquire an atomic Redis `SET NX EX` lock per tenant and idempotency key (returning HTTP `409 Conflict` to concurrent duplicates), validate a SHA-256 `request_hash` to reject mismatched payload reuse (`409`/`422`), and commit `idempotency_records` in the same PostgreSQL ACID transaction as the ledger entries for exact deterministic replay.
   3. High-frequency callers exceeding configured request quotas are throttled by the Redis 7 Lua-script sliding-window rate limiter with HTTP `429 Too Many Requests` and accurate `Retry-After` headers.
-**Plans**: TBD
+**Plans**: 1/1 implemented (verified via pytest 22/22 + offline Alembic 0003 DDL; live Redis/Postgres test pending Docker/host)
 
 ### Phase 5: Automated Reconciliation Worker & Concurrency Stress Tests
 **Goal**: Mathematical ledger integrity and concurrency safety are continuously verifiable via an automated reconciliation service and proven under 50-way simultaneous stress tests.
@@ -97,6 +97,6 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 1. Architecture, Folder Structure & Docker Infrastructure | 1/1 | Implemented (Docker smoke test pending) | 2026-12-23 |
 | 2. Multi-Tenant IAM, RBAC & Session Revocation | 1/1 | Implemented (live DB check pending) | 2026-12-23 |
 | 3. Append-Only Double-Entry Ledger & ACID Transfer Engine | 1/1 | Implemented (live DB check pending) | 2026-12-23 |
-| 4. Idempotency Middleware & Sliding-Window Redis Rate Limiter | 0/TBD | Not started | - |
+| 4. Idempotency Middleware & Sliding-Window Redis Rate Limiter | 1/1 | Implemented (live Redis/DB pending) | 2026-12-25 |
 | 5. Automated Reconciliation Worker & Concurrency Stress Tests | 0/TBD | Not started | - |
 | 6. Swagger Documentation Polish, Locust Benchmark & Architecture README | 0/TBD | Not started | - |

@@ -11,10 +11,11 @@ from app.models import Base
 
 
 class FakeRedis:
-    """In-memory async Redis stand-in for isolated unit and API tests."""
+    """In-memory async Redis stand-in supporting TTLs, compare-and-delete, and sliding windows."""
 
     def __init__(self) -> None:
         self._store: dict[str, tuple[str, float | None]] = {}
+        self._zsets: dict[str, tuple[list[tuple[str, int]], float | None]] = {}
 
     def _purge_expired(self, key: str) -> None:
         entry = self._store.get(key)
@@ -22,6 +23,12 @@ class FakeRedis:
             _, expires_at = entry
             if expires_at is not None and time.monotonic() >= expires_at:
                 self._store.pop(key, None)
+
+        zentry = self._zsets.get(key)
+        if zentry is not None:
+            _, expires_at = zentry
+            if expires_at is not None and time.monotonic() >= expires_at:
+                self._zsets.pop(key, None)
 
     async def set(self, key: str, value: str, ex: int | None = None, nx: bool = False) -> bool:
         self._purge_expired(key)
@@ -36,9 +43,20 @@ class FakeRedis:
         entry = self._store.get(key)
         return entry[0] if entry is not None else None
 
+    async def delete(self, key: str) -> int:
+        self._purge_expired(key)
+        removed = 0
+        if key in self._store:
+            del self._store[key]
+            removed += 1
+        if key in self._zsets:
+            del self._zsets[key]
+            removed += 1
+        return removed
+
     async def exists(self, key: str) -> int:
         self._purge_expired(key)
-        return 1 if key in self._store else 0
+        return 1 if (key in self._store or key in self._zsets) else 0
 
     async def ttl(self, key: str) -> int:
         self._purge_expired(key)
@@ -50,11 +68,53 @@ class FakeRedis:
             return -1
         return max(0, int(expires_at - time.monotonic()))
 
+    async def eval(self, script: str, numkeys: int, *keys_and_args: object) -> object:
+        keys = [str(k) for k in keys_and_args[:numkeys]]
+        args = keys_and_args[numkeys:]
+
+        if 'redis.call("DEL", KEYS[1])' in script and 'redis.call("GET", KEYS[1])' in script:
+            key = keys[0]
+            token = str(args[0])
+            current = await self.get(key)
+            if current == token:
+                await self.delete(key)
+                return 1
+            return 0
+
+        if "ZREMRANGEBYSCORE" in script and "ZCARD" in script and "ZADD" in script:
+            key = keys[0]
+            now_ms = int(args[0])
+            window_ms = int(args[1])
+            limit = int(args[2])
+            member = str(args[3])
+
+            self._purge_expired(key)
+            items = self._zsets.get(key, ([], None))[0]
+            cutoff = now_ms - window_ms
+            items = [(m, score) for m, score in items if score > cutoff]
+            items.sort(key=lambda pair: (pair[1], pair[0]))
+
+            expires_at = time.monotonic() + (window_ms / 1000.0)
+            if len(items) >= limit:
+                oldest_ms = items[0][1] if items else now_ms
+                retry_after_ms = max(1, (oldest_ms + window_ms) - now_ms)
+                self._zsets[key] = (items, expires_at)
+                return [0, 0, retry_after_ms]
+
+            items.append((member, now_ms))
+            items.sort(key=lambda pair: (pair[1], pair[0]))
+            self._zsets[key] = (items, expires_at)
+            remaining = max(0, limit - len(items))
+            return [1, remaining, 0]
+
+        raise NotImplementedError("Unsupported Lua script in FakeRedis")
+
     async def ping(self) -> bool:
         return True
 
     async def aclose(self) -> None:
         self._store.clear()
+        self._zsets.clear()
 
 
 @pytest.fixture
