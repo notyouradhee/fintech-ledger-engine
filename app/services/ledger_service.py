@@ -219,6 +219,7 @@ async def _post_double_entry(
         },
         ip_address=ip_address,
     )
+    await db.flush()
     return txn, [debit_entry, credit_entry]
 
 

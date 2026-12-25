@@ -1,10 +1,12 @@
 import uuid
 
 from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi.responses import JSONResponse
+from redis.asyncio import Redis
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import TenantPrincipal, require_header_roles
-from app.core.database import get_db_session
+from app.core.database import get_db_session, get_redis_client
 from app.models.iam import Role
 from app.models.ledger import LedgerEntry, Transaction, WalletType
 from app.schemas.ledger import (
@@ -18,6 +20,7 @@ from app.schemas.ledger import (
     WalletCreateRequest,
     WalletResponse,
 )
+from app.services.idempotency_service import execute_idempotent, require_idempotency_key
 from app.services.ledger_service import (
     create_escrow_hold,
     create_wallet,
@@ -160,22 +163,39 @@ async def get_org_wallet_entries(
 async def post_deposit(
     payload: DepositRequest,
     request: Request,
+    idempotency_key: str = Depends(require_idempotency_key),
     principal: TenantPrincipal = Depends(require_header_roles(Role.OWNER, Role.FINANCE_ADMIN)),
     db: AsyncSession = Depends(get_db_session),
-) -> TransactionResponse:
-    txn, entries = await execute_deposit(
-        db,
+    redis_client: Redis = Depends(get_redis_client),
+) -> JSONResponse:
+    async def _run() -> TransactionResponse:
+        txn, entries = await execute_deposit(
+            db,
+            organization_id=principal.organization_id,
+            destination_wallet_id=payload.destination_wallet_id,
+            amount=payload.amount,
+            reference=payload.reference,
+            description=payload.description,
+            metadata=payload.metadata,
+            actor_user_id=principal.user_id,
+            actor_api_key_id=principal.api_key_id,
+            ip_address=_client_ip(request),
+            commit=False,
+        )
+        return _build_transaction_response(txn, entries)
+
+    return await execute_idempotent(
+        db=db,
+        redis_client=redis_client,
+        settings=request.app.state.settings,
         organization_id=principal.organization_id,
-        destination_wallet_id=payload.destination_wallet_id,
-        amount=payload.amount,
-        reference=payload.reference,
-        description=payload.description,
-        metadata=payload.metadata,
-        actor_user_id=principal.user_id,
-        actor_api_key_id=principal.api_key_id,
-        ip_address=_client_ip(request),
+        idempotency_key=idempotency_key,
+        method=request.method,
+        path=request.url.path,
+        payload=payload.model_dump(mode="json"),
+        status_code=status.HTTP_201_CREATED,
+        operation=_run,
     )
-    return _build_transaction_response(txn, entries)
 
 
 @router.post(
@@ -187,23 +207,40 @@ async def post_deposit(
 async def post_transfer(
     payload: TransferRequest,
     request: Request,
+    idempotency_key: str = Depends(require_idempotency_key),
     principal: TenantPrincipal = Depends(require_header_roles(Role.OWNER, Role.FINANCE_ADMIN)),
     db: AsyncSession = Depends(get_db_session),
-) -> TransactionResponse:
-    txn, entries = await execute_transfer(
-        db,
+    redis_client: Redis = Depends(get_redis_client),
+) -> JSONResponse:
+    async def _run() -> TransactionResponse:
+        txn, entries = await execute_transfer(
+            db,
+            organization_id=principal.organization_id,
+            source_wallet_id=payload.source_wallet_id,
+            destination_wallet_id=payload.destination_wallet_id,
+            amount=payload.amount,
+            reference=payload.reference,
+            description=payload.description,
+            metadata=payload.metadata,
+            actor_user_id=principal.user_id,
+            actor_api_key_id=principal.api_key_id,
+            ip_address=_client_ip(request),
+            commit=False,
+        )
+        return _build_transaction_response(txn, entries)
+
+    return await execute_idempotent(
+        db=db,
+        redis_client=redis_client,
+        settings=request.app.state.settings,
         organization_id=principal.organization_id,
-        source_wallet_id=payload.source_wallet_id,
-        destination_wallet_id=payload.destination_wallet_id,
-        amount=payload.amount,
-        reference=payload.reference,
-        description=payload.description,
-        metadata=payload.metadata,
-        actor_user_id=principal.user_id,
-        actor_api_key_id=principal.api_key_id,
-        ip_address=_client_ip(request),
+        idempotency_key=idempotency_key,
+        method=request.method,
+        path=request.url.path,
+        payload=payload.model_dump(mode="json"),
+        status_code=status.HTTP_201_CREATED,
+        operation=_run,
     )
-    return _build_transaction_response(txn, entries)
 
 
 @router.post(
@@ -215,22 +252,39 @@ async def post_transfer(
 async def post_payout(
     payload: PayoutRequest,
     request: Request,
+    idempotency_key: str = Depends(require_idempotency_key),
     principal: TenantPrincipal = Depends(require_header_roles(Role.OWNER, Role.FINANCE_ADMIN)),
     db: AsyncSession = Depends(get_db_session),
-) -> TransactionResponse:
-    txn, entries = await execute_payout(
-        db,
+    redis_client: Redis = Depends(get_redis_client),
+) -> JSONResponse:
+    async def _run() -> TransactionResponse:
+        txn, entries = await execute_payout(
+            db,
+            organization_id=principal.organization_id,
+            source_wallet_id=payload.source_wallet_id,
+            amount=payload.amount,
+            reference=payload.reference,
+            description=payload.description,
+            metadata=payload.metadata,
+            actor_user_id=principal.user_id,
+            actor_api_key_id=principal.api_key_id,
+            ip_address=_client_ip(request),
+            commit=False,
+        )
+        return _build_transaction_response(txn, entries)
+
+    return await execute_idempotent(
+        db=db,
+        redis_client=redis_client,
+        settings=request.app.state.settings,
         organization_id=principal.organization_id,
-        source_wallet_id=payload.source_wallet_id,
-        amount=payload.amount,
-        reference=payload.reference,
-        description=payload.description,
-        metadata=payload.metadata,
-        actor_user_id=principal.user_id,
-        actor_api_key_id=principal.api_key_id,
-        ip_address=_client_ip(request),
+        idempotency_key=idempotency_key,
+        method=request.method,
+        path=request.url.path,
+        payload=payload.model_dump(mode="json"),
+        status_code=status.HTTP_201_CREATED,
+        operation=_run,
     )
-    return _build_transaction_response(txn, entries)
 
 
 @router.post(
