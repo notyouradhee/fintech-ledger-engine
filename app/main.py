@@ -15,6 +15,7 @@ from app.core.database import (
     create_session_factory,
 )
 from app.core.exceptions import AppError
+from app.core.rate_limiter import SlidingWindowRateLimitMiddleware
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -38,9 +39,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app = FastAPI(
         title=settings.app_name if settings else "FinTech Ledger Engine",
-        version="0.3.0",
+        version="0.4.0",
         lifespan=lifespan,
     )
+    app.add_middleware(SlidingWindowRateLimitMiddleware)
 
     @app.exception_handler(AppError)
     async def handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
