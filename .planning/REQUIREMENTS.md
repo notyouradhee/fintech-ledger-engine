@@ -41,9 +41,9 @@ Requirements for initial release. Each maps to the locked 6-phase roadmap.
 
 ### Automated Reconciliation & Concurrency Stress Tests
 
-- [ ] **RECON-01**: Background reconciliation worker/service verifies `SUM(debits) == SUM(credits)` globally and per currency, plus `wallets.cached_balance == net(ledger_entries)` across all wallets
-- [ ] **TEST-01**: Async Pytest concurrency suite fires 50 simultaneous transfers across overlapping wallets to prove zero deadlocks, zero race conditions, and exact balance integrity
-- [ ] **TEST-02**: Async Pytest idempotency race suite fires concurrent requests with identical `Idempotency-Key` headers to verify single execution and deterministic replay
+- [x] **RECON-01**: Background reconciliation worker/service verifies `SUM(debits) == SUM(credits)` globally and per currency, plus `wallets.cached_balance == net(ledger_entries)` across all wallets
+- [x] **TEST-01**: Async Pytest concurrency suite fires 50 simultaneous transfers across overlapping wallets to prove zero deadlocks, zero race conditions, and exact balance integrity *(supports live Postgres 16 via `TEST_DATABASE_URL`)*
+- [x] **TEST-02**: Async Pytest idempotency race suite fires concurrent requests with identical `Idempotency-Key` headers to verify single execution and deterministic replay
 
 ### Swagger Polish, Locust Benchmark & Architecture README
 
@@ -97,9 +97,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | IDEM-01 | Phase 4 | Complete |
 | IDEM-02 | Phase 4 | Complete (DDL verified offline) |
 | RATE-01 | Phase 4 | Complete (live Redis check pending) |
-| RECON-01 | Phase 5 | Pending |
-| TEST-01 | Phase 5 | Pending |
-| TEST-02 | Phase 5 | Pending |
+| RECON-01 | Phase 5 | Complete |
+| TEST-01 | Phase 5 | Complete |
+| TEST-02 | Phase 5 | Complete |
 | DOCS-01 | Phase 6 | Pending |
 | BENCH-01 | Phase 6 | Pending |
 | DOCS-02 | Phase 6 | Pending |

@@ -16,7 +16,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 2: Multi-Tenant IAM, RBAC & Session Revocation** - Workspace-scoped organizations, Argon2id/PyJWT auth, Redis `jti` blocklist, SHA-256 API keys, 4-role RBAC, and immutable audit logs *(live Postgres trigger check pending Docker/Postgres)*
 - [x] **Phase 3: Append-Only Double-Entry Ledger & ACID Transfer Engine** - Multi-currency `BIGINT` ledger models, immutable `DEBIT`/`CREDIT` entries, deterministic `wallet_id` ASC row locking, and omnibus `/deposits` & `/payouts` *(live Postgres trigger/lock run pending Docker/Postgres)*
 - [x] **Phase 4: Idempotency Middleware & Sliding-Window Redis Rate Limiter** - Mandatory `Idempotency-Key` enforcement (Redis lock + PostgreSQL replay) and Redis Lua sliding-window rate limiting *(live Postgres/Redis smoke test pending Docker/host)*
-- [ ] **Phase 5: Automated Reconciliation Worker & Concurrency Stress Tests** - Zero-sum ledger reconciliation service (`SUM(debits) == SUM(credits)`) and 50-way async Pytest concurrency & idempotency race suites
+- [x] **Phase 5: Automated Reconciliation Worker & Concurrency Stress Tests** - Zero-sum ledger reconciliation service (`SUM(debits) == SUM(credits)`) and 50-way async Pytest concurrency & idempotency race suites
 - [ ] **Phase 6: Swagger Documentation Polish, Locust Benchmark & Architecture README** - Enriched OpenAPI schemas, Locust high-throughput load testing suite, and comprehensive architecture README
 
 ## Phase Details
@@ -75,7 +75,7 @@ Decimal phases appear between their surrounding integers in numeric order.
   1. Running the reconciliation worker/service verifies that `SUM(debits) == SUM(credits)` holds globally and per currency, and confirms `wallets.cached_balance == net(ledger_entries)` for every wallet, flagging any discrepancy immediately.
   2. The async Pytest concurrency suite executes 50 simultaneous transfers across overlapping wallets (`A -> B`, `B -> A`, `A -> C`) with zero database deadlocks, zero race conditions, and exact ending balances.
   3. The async Pytest idempotency race suite fires concurrent identical `Idempotency-Key` requests and proves that exactly one financial transaction is committed while duplicates receive `409 Conflict` or the cached replay response.
-**Plans**: TBD
+**Plans**: 1/1 implemented (verified via pytest 26/26; supports live Postgres 16 via `TEST_DATABASE_URL`)
 
 ### Phase 6: Swagger Documentation Polish, Locust Benchmark & Architecture README
 **Goal**: API consumers and reviewers have interactive OpenAPI documentation, reproducible Locust throughput benchmarks, and a complete engineering architecture guide.
@@ -98,5 +98,5 @@ Phases execute in numeric order: 1 → 2 → 3 → 4 → 5 → 6
 | 2. Multi-Tenant IAM, RBAC & Session Revocation | 1/1 | Implemented (live DB check pending) | 2026-12-23 |
 | 3. Append-Only Double-Entry Ledger & ACID Transfer Engine | 1/1 | Implemented (live DB check pending) | 2026-12-23 |
 | 4. Idempotency Middleware & Sliding-Window Redis Rate Limiter | 1/1 | Implemented (live Redis/DB pending) | 2026-12-25 |
-| 5. Automated Reconciliation Worker & Concurrency Stress Tests | 0/TBD | Not started | - |
+| 5. Automated Reconciliation Worker & Concurrency Stress Tests | 1/1 | Implemented | 2026-12-25 |
 | 6. Swagger Documentation Polish, Locust Benchmark & Architecture README | 0/TBD | Not started | - |
