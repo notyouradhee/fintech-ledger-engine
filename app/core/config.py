@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     idempotency_lock_ttl_seconds: int = Field(default=30, ge=1)
     idempotency_record_ttl_hours: int = Field(default=24, ge=1)
 
+    reconciliation_interval_seconds: int = Field(default=60, ge=5)
+
     @field_validator("database_url")
     @classmethod
     def require_asyncpg_scheme(cls, value: PostgresDsn) -> PostgresDsn:
